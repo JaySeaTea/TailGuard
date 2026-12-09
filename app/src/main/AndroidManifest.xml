@@ -73,7 +73,7 @@
         <receiver
             android:name=".widget.TailGuardAppWidgetProvider"
             android:exported="true"
-            android:label="@string/tile_label">
+            android:label="@string/widget_label_toggle">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.example.action.WIDGET_RAPID_TOGGLE" />
@@ -81,6 +81,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tailguard_widget_info" />
+        </receiver>
+
+        <!-- 1x1 Home Screen Dynamic Status & Open App Widget (No Direct VPN Toggle) -->
+        <receiver
+            android:name=".widget.TailGuardStatusWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_status_open">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tailguard_status_widget_info" />
         </receiver>
 
         <!-- Boot Receiver to restore passive NetworkCallback if Auto-Guard is enabled -->

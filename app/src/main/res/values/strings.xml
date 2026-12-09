@@ -138,7 +138,10 @@
     <string name="tile_subtitle_lockdown">Shield Active</string>
     <string name="tile_subtitle_trusted">Trusted Wi-Fi</string>
     <string name="tile_subtitle_off">Tap to Connect</string>
+    <string name="widget_label_toggle">TailGuard VPN (Rapid Toggle)</string>
+    <string name="widget_label_status_open">TailGuard Status (Open App)</string>
     <string name="widget_description">1x1 rapid one-tap toggle for VPN connection and transition shield posture</string>
+    <string name="widget_status_description">1x1 dynamic status indicator that opens the TailGuard app without toggling VPN</string>
     <string name="widget_status_on">VPN ON</string>
     <string name="widget_status_lock">SHIELD</string>
     <string name="widget_status_safe">TRUSTED</string>

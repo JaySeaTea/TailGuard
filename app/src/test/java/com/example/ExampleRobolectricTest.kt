@@ -64,4 +64,31 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("filter_chip_all").assertIsDisplayed()
     }
+
+    @Test
+    fun `status widget opens MainActivity without toggling VPN and reflects dynamic posture visuals`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val pendingIntent = com.example.widget.TailGuardStatusWidgetProvider.buildOpenAppPendingIntent(context)
+        val pendingShadow = shadowOf(pendingIntent)
+
+        assertTrue("Expected activity PendingIntent", pendingShadow.isActivity)
+        assertEquals(
+            MainActivity::class.java.name,
+            pendingShadow.savedIntent.component?.className
+        )
+
+        val trustedVisuals = com.example.widget.TailGuardAppWidgetProvider.resolveWidgetVisuals(
+            context,
+            com.example.service.OrchestratorState(posture = com.example.data.VpnPosture.TRUSTED_BYPASS)
+        )
+        assertEquals(context.getString(R.string.widget_status_safe), trustedVisuals.statusLabel)
+        assertEquals(R.drawable.ic_tailguard_mesh, trustedVisuals.iconRes)
+
+        val shieldVisuals = com.example.widget.TailGuardAppWidgetProvider.resolveWidgetVisuals(
+            context,
+            com.example.service.OrchestratorState(posture = com.example.data.VpnPosture.PREEMPTIVE_SHIELD)
+        )
+        assertEquals(context.getString(R.string.widget_status_lock), shieldVisuals.statusLabel)
+        assertEquals(R.drawable.ic_shield_lockdown, shieldVisuals.iconRes)
+    }
 }

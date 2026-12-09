@@ -56,14 +56,80 @@ class TailGuardAppWidgetProvider : AppWidgetProvider() {
         fun updateAllWidgets(context: Context, state: OrchestratorState) {
             runCatching {
                 val manager = AppWidgetManager.getInstance(context)
-                val component = ComponentName(context, TailGuardAppWidgetProvider::class.java)
-                val ids = manager.getAppWidgetIds(component)
-                if (ids.isEmpty()) return
-                val views = buildRemoteViews(context, state)
-                for (id in ids) {
-                    manager.updateAppWidget(id, views)
+
+                val toggleComponent = ComponentName(context, TailGuardAppWidgetProvider::class.java)
+                val toggleIds = manager.getAppWidgetIds(toggleComponent)
+                if (toggleIds.isNotEmpty()) {
+                    val toggleViews = buildRemoteViews(context, state)
+                    for (id in toggleIds) {
+                        manager.updateAppWidget(id, toggleViews)
+                    }
+                }
+
+                val statusComponent = ComponentName(context, TailGuardStatusWidgetProvider::class.java)
+                val statusIds = manager.getAppWidgetIds(statusComponent)
+                if (statusIds.isNotEmpty()) {
+                    val statusViews = TailGuardStatusWidgetProvider.buildRemoteViews(context, state)
+                    for (id in statusIds) {
+                        manager.updateAppWidget(id, statusViews)
+                    }
                 }
             }
+        }
+
+        internal data class WidgetVisuals(
+            val statusLabel: String,
+            val accentColor: Int,
+            val iconRes: Int
+        )
+
+        internal fun resolveWidgetVisuals(context: Context, state: OrchestratorState): WidgetVisuals {
+            return when (state.posture) {
+                VpnPosture.VPN_ACTIVE,
+                VpnPosture.TAILSCALE_ACTIVE -> WidgetVisuals(
+                    statusLabel = context.getString(R.string.widget_status_on),
+                    accentColor = Color.parseColor("#38BDF8"),
+                    iconRes = R.drawable.ic_tailguard_mesh
+                )
+                VpnPosture.UNSTABLE_LATCHED -> WidgetVisuals(
+                    statusLabel = context.getString(R.string.widget_status_latched),
+                    accentColor = Color.parseColor("#FFB74D"),
+                    iconRes = R.drawable.ic_shield_lockdown
+                )
+                VpnPosture.PREEMPTIVE_SHIELD,
+                VpnPosture.KILL_SWITCH_LOCKDOWN -> WidgetVisuals(
+                    statusLabel = context.getString(R.string.widget_status_lock),
+                    accentColor = Color.parseColor("#00E5FF"),
+                    iconRes = R.drawable.ic_shield_lockdown
+                )
+                VpnPosture.HANDSHAKE_PENDING -> WidgetVisuals(
+                    statusLabel = "SYNC...",
+                    accentColor = Color.parseColor("#7DD3FC"),
+                    iconRes = R.drawable.ic_tailguard_mesh
+                )
+                VpnPosture.TRUSTED_BYPASS -> WidgetVisuals(
+                    statusLabel = context.getString(R.string.widget_status_safe),
+                    accentColor = Color.parseColor("#10B981"),
+                    iconRes = R.drawable.ic_tailguard_mesh
+                )
+                VpnPosture.UNPROTECTED -> WidgetVisuals(
+                    statusLabel = context.getString(R.string.widget_status_off),
+                    accentColor = Color.parseColor("#64748B"),
+                    iconRes = R.drawable.ic_tailguard_mesh
+                )
+            }
+        }
+
+        internal fun applyVisualState(
+            context: Context,
+            views: RemoteViews,
+            state: OrchestratorState
+        ) {
+            val visuals = resolveWidgetVisuals(context, state)
+            views.setImageViewResource(R.id.widget_mesh_icon, visuals.iconRes)
+            views.setInt(R.id.widget_mesh_icon, "setColorFilter", visuals.accentColor)
+            views.setInt(R.id.widget_status_dot, "setColorFilter", visuals.accentColor)
+            views.setTextViewText(R.id.widget_status_text, visuals.statusLabel)
         }
 
         private fun buildRemoteViews(context: Context, state: OrchestratorState): RemoteViews {
@@ -79,46 +145,7 @@ class TailGuardAppWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
-
-            val (statusLabel, accentColor, iconRes) = when (state.posture) {
-                VpnPosture.VPN_ACTIVE,
-                VpnPosture.TAILSCALE_ACTIVE -> Triple(
-                    context.getString(R.string.widget_status_on),
-                    Color.parseColor("#38BDF8"),
-                    R.drawable.ic_tailguard_mesh
-                )
-                VpnPosture.UNSTABLE_LATCHED -> Triple(
-                    context.getString(R.string.widget_status_latched),
-                    Color.parseColor("#FFB74D"),
-                    R.drawable.ic_shield_lockdown
-                )
-                VpnPosture.PREEMPTIVE_SHIELD,
-                VpnPosture.KILL_SWITCH_LOCKDOWN -> Triple(
-                    context.getString(R.string.widget_status_lock),
-                    Color.parseColor("#00E5FF"),
-                    R.drawable.ic_shield_lockdown
-                )
-                VpnPosture.HANDSHAKE_PENDING -> Triple(
-                    "SYNC...",
-                    Color.parseColor("#7DD3FC"),
-                    R.drawable.ic_tailguard_mesh
-                )
-                VpnPosture.TRUSTED_BYPASS -> Triple(
-                    context.getString(R.string.widget_status_safe),
-                    Color.parseColor("#10B981"),
-                    R.drawable.ic_tailguard_mesh
-                )
-                VpnPosture.UNPROTECTED -> Triple(
-                    context.getString(R.string.widget_status_off),
-                    Color.parseColor("#64748B"),
-                    R.drawable.ic_tailguard_mesh
-                )
-            }
-
-            views.setImageViewResource(R.id.widget_mesh_icon, iconRes)
-            views.setInt(R.id.widget_mesh_icon, "setColorFilter", accentColor)
-            views.setInt(R.id.widget_status_dot, "setColorFilter", accentColor)
-            views.setTextViewText(R.id.widget_status_text, statusLabel)
+            applyVisualState(context, views, state)
             return views
         }
     }
